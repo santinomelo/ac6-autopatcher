@@ -109,7 +109,7 @@ La ruta depende de dónde montes `ServerPackages` en tu proyecto de Rojo.
 
 ### Configuración
 
-`Parcheador.iniciar()` acepta una tabla opcional para cambiar cualquier valor de la configuración predeterminada. Las claves desconocidas o con un tipo incorrecto se ignoran con un aviso en la consola.
+`Parcheador.iniciar()` acepta una tabla opcional para cambiar cualquier valor de la configuración predeterminada. Las claves desconocidas o con un tipo incorrecto se ignoran con un aviso en la consola. Los nombres dentro de `nombresremotos`, `nombresasientos` y `nombresemisores` tienen que ir en minúsculas, porque se comparan con el nombre de la instancia pasado a minúsculas.
 
 ```lua
 Parcheador.iniciar({
@@ -121,8 +121,8 @@ Parcheador.iniciar({
 | Función | Qué hace |
 | ------- | -------- |
 | `Parcheador.iniciar(opciones?)` | Escanea y parchea. Devuelve `false` si ya había una instancia activa. |
-| `Parcheador.detener()` | Deja de buscar remotos nuevos. Los que ya se parchearon siguen protegidos. |
-| `Parcheador.cantidadparcheados()` | Cantidad de remotos parcheados. |
+| `Parcheador.detener()` | Deja de buscar remotos nuevos. Los que ya se parchearon siguen protegidos. En la versión de copiar y pegar se llama solo si se borra el `Script`. |
+| `Parcheador.cantidadparcheados()` | Cantidad de remotos parcheados desde que arrancó el servidor. |
 | `Parcheador.VERSION` | Versión del paquete. |
 
 No hace falta reemplazar a mano el handler de cada vehículo si el remoto AC6 es reconocido. 

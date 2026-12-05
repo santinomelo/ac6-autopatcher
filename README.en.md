@@ -78,7 +78,7 @@ The path depends on where your Rojo project mounts `ServerPackages`.
 
 ### Configuration
 
-`Parcheador.iniciar()` takes an optional table that overrides any default setting. Unknown keys and values of the wrong type are ignored with a console warning.
+`Parcheador.iniciar()` takes an optional table that overrides any default setting. Unknown keys and values of the wrong type are ignored with a console warning. Names inside `nombresremotos`, `nombresasientos` and `nombresemisores` must be lowercase, because they are compared against the lowercased instance name.
 
 ```lua
 Parcheador.iniciar({
@@ -90,8 +90,8 @@ Parcheador.iniciar({
 | Function | Description |
 | -------- | ----------- |
 | `Parcheador.iniciar(options?)` | Scans and patches. Returns `false` if an instance is already running. |
-| `Parcheador.detener()` | Stops watching for new remotes. Remotes already patched stay protected. |
-| `Parcheador.cantidadparcheados()` | Number of patched remotes. |
+| `Parcheador.detener()` | Stops watching for new remotes. Remotes already patched stay protected. The copy-paste version calls it automatically if the `Script` is destroyed. |
+| `Parcheador.cantidadparcheados()` | Number of remotes patched since the server started. |
 | `Parcheador.VERSION` | Package version. |
 
 You do not need to manually replace each vehicle handler when the AC6 remote is recognized.

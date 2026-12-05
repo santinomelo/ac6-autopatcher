@@ -24,7 +24,7 @@ Please include:
 - The AC6 / A-Chassis version or variant affected (a place file or model link helps).
 - The client-side code or remote calls used to reproduce it.
 - What happens and what you expected to happen.
-- The patcher version (`ac6_version_parche` attribute or `Parcheador.VERSION`).
+- The patcher release (for example `v1.1.0`, or `Parcheador.VERSION` if you installed it with Wally).
 
 ### What to expect
 
@@ -47,6 +47,6 @@ Out of scope: vulnerabilities in other A-Chassis remotes that this project does 
 Reportalo en privado desde GitHub:
 **[Reportar una vulnerabilidad](https://github.com/santinomelo/ac6-autopatcher/security/advisories/new)** (pestaña Security → *Report a vulnerability*).
 
-Incluí la versión o variante de AC6, el código del cliente para reproducirlo, lo que pasa frente a lo que esperabas y la versión del parcheador.
+Incluí la versión o variante de AC6, el código del cliente para reproducirlo, lo que pasa frente a lo que esperabas y la versión del parcheador (por ejemplo `v1.1.0`).
 
 Respondo en un máximo de **7 días** y doy una evaluación inicial en **14 días**. Si querés, te doy crédito en las notas de la versión que lo corrija.

@@ -16,10 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - The source now lives in `src/init.luau`. `ParcheadorAutomaticoAC6.server.luau` is generated from it and still works as a copy-paste `Script`.
-- The retry loop stops when `Parcheador.detener()` is called instead of depending on `script.Parent`.
+- The retry loop stops when `Parcheador.detener()` is called instead of depending on `script.Parent`. The copy-paste version calls `detener()` when its `Script` is destroyed, as before.
+- After `detener()`, remotes waiting for dependencies are rechecked only when they receive a request. They stay protected.
 
 ### Unchanged
-- Patching behaviour, limits and the `ac6_*_parche` attributes are the same as in 1.0.0.
+- Request validation, limits and the `ac6_*_parche` attributes are the same as in 1.0.0.
 
 ## [1.0.0] - 2026-08-22
 

@@ -68,6 +68,7 @@ local runservice = game:GetService("RunService")
 local scriptsservidor = game:GetService("ServerScriptService")
 local identificador = nil
 local activo = false
+local generacion = 0
 local conexiones = {}
 
 local raices = {}
@@ -703,7 +704,9 @@ function Parcheador.iniciar(opciones)
 	activo = true
 	identificador = string.format("%s:%0.6f", game.JobId, os.clock())
 	scriptsservidor:SetAttribute("ac6_parcheador_activo", identificador)
-	cantidadparches = 0
+	generacion += 1
+	local migeneracion = generacion
+	local parchesprevios = cantidadparches
 	table.clear(raices)
 
 	for _, nombreraiz in ipairs(configuracion.nombresraices) do
@@ -730,14 +733,14 @@ function Parcheador.iniciar(opciones)
 		end
 	end
 
-	if cantidadparches == 0 then
+	if cantidadparches == parchesprevios then
 		print("Parcheador AC6 no encontro vulnerabilidades en el escaneo inicial")
 	end
 
 	task.spawn(function()
-		while activo do
+		while activo and generacion == migeneracion do
 			task.wait(configuracion.intervaloreintento)
-			if not activo then
+			if not activo or generacion ~= migeneracion then
 				break
 			end
 			for remoto in pairs(esperando) do
@@ -755,7 +758,8 @@ end
 
 --[[
 	Deja de buscar remotos nuevos. Los remotos que ya fueron parcheados
-	siguen protegidos.
+	siguen protegidos, pero sus atributos de estado solo se actualizan
+	cuando reciben una solicitud.
 ]]
 function Parcheador.detener()
 	if not activo then
@@ -771,9 +775,10 @@ function Parcheador.detener()
 	end
 end
 
--- Cantidad de remotos parcheados desde el ultimo iniciar().
+-- Cantidad de remotos parcheados desde que se cargo el modulo.
 function Parcheador.cantidadparcheados()
 	return cantidadparches
 end
 
 Parcheador.iniciar()
+script.Destroying:Connect(Parcheador.detener)

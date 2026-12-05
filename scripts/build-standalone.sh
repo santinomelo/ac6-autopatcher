@@ -22,6 +22,7 @@ generar() {
 	echo
 	sed '$d' "$origen" | tr -d '\r'
 	echo "Parcheador.iniciar()"
+	echo "script.Destroying:Connect(Parcheador.detener)"
 }
 
 if [ "${1:-}" = "--check" ]; then
