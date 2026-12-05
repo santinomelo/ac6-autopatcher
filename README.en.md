@@ -48,11 +48,51 @@ Technical names such as `RemoteEvent`, `VehicleSeat`, `Sound`, and `AC6_FE_Sound
 
 ## Installation
 
+### Option A: copy and paste (simplest)
+
 1. Create a `Script` inside `ServerScriptService`.
 2. Name it `ParcheadorAutomaticoAC6` or choose another name.
-3. Copy the contents of `ParcheadorAutomaticoAC6.server.luau` into it.
+3. Copy the contents of [`ParcheadorAutomaticoAC6.server.luau`](ParcheadorAutomaticoAC6.server.luau) into it.
 4. Make sure only one copy is installed.
 5. Test every vehicle in a local server before publishing the game.
+
+### Option B: Wally + Rojo
+
+Add the package to the server dependencies in your `wally.toml`:
+
+```toml
+[server-dependencies]
+AC6AutoPatcher = "santinomelo/ac6-autopatcher@1.1.0"
+```
+
+Run `wally install`, then start it from a server `Script`:
+
+```lua
+local ServerScriptService = game:GetService("ServerScriptService")
+local Parcheador = require(ServerScriptService.ServerPackages.AC6AutoPatcher)
+
+Parcheador.iniciar()
+```
+
+The path depends on where your Rojo project mounts `ServerPackages`.
+
+### Configuration
+
+`Parcheador.iniciar()` takes an optional table that overrides any default setting. Unknown keys and values of the wrong type are ignored with a console warning. Names inside `nombresremotos`, `nombresasientos` and `nombresemisores` must be lowercase, because they are compared against the lowercased instance name.
+
+```lua
+Parcheador.iniciar({
+	volumenmaximo = 4,
+	nombresremotos = { ac6_fe_sounds = true, my_sound_remote = true },
+})
+```
+
+| Function | Description |
+| -------- | ----------- |
+| `Parcheador.iniciar(options?)` | Scans and patches. Returns `false` if an instance is already running. |
+| `Parcheador.detener()` | Stops watching for new remotes. Remotes already patched stay protected. The copy-paste version calls it automatically if the `Script` is destroyed. |
+| `Parcheador.cantidadparcheados()` | Number of remotes patched since the server started. |
+| `Parcheador.VERSION` | Package version. |
 
 You do not need to manually replace each vehicle handler when the AC6 remote is recognized.
 
@@ -99,6 +139,12 @@ Audio permissions are managed by Roblox. The patcher cannot grant an experience 
 - Vehicles cloned from shared storage.
 
 Test the script in Roblox Studio with the exact vehicle models used by your experience before publishing. Modified A-Chassis versions may use different structures.
+
+## Security and contributing
+
+- Found a way around the patch? Report it privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
+- Tested it with your AC6 variant? Open a [compatibility report](https://github.com/santinomelo/ac6-autopatcher/issues/new?template=compatibility.yml), even if it worked.
+- To contribute code, see [CONTRIBUTING.md](CONTRIBUTING.md). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Sources
 

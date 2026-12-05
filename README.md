@@ -79,11 +79,51 @@ Si tu chasis usa otro nombre de remoto, otro asiento, otro protocolo o guarda lo
 
 ## Instalación
 
+### Opción A: copiar y pegar (la más simple)
+
 1. Creá un `Script` dentro de `ServerScriptService`.
 2. Ponele `ParcheadorAutomaticoAC6` o el nombre que más quieras.
-3. Copiá adentro el contenido de `ParcheadorAutomaticoAC6.server.luau`.
+3. Copiá adentro el contenido de [`ParcheadorAutomaticoAC6.server.luau`](ParcheadorAutomaticoAC6.server.luau).
 4. Asegurate de tener una sola copia.
 5. Probá los vehículos en un servidor local antes de publicar el juego.
+
+### Opción B: Wally + Rojo
+
+Agregá el paquete en las dependencias de servidor de tu `wally.toml`:
+
+```toml
+[server-dependencies]
+AC6AutoPatcher = "santinomelo/ac6-autopatcher@1.1.0"
+```
+
+Ejecutá `wally install` y arrancalo desde un `Script` del servidor:
+
+```lua
+local ServerScriptService = game:GetService("ServerScriptService")
+local Parcheador = require(ServerScriptService.ServerPackages.AC6AutoPatcher)
+
+Parcheador.iniciar()
+```
+
+La ruta depende de dónde montes `ServerPackages` en tu proyecto de Rojo.
+
+### Configuración
+
+`Parcheador.iniciar()` acepta una tabla opcional para cambiar cualquier valor de la configuración predeterminada. Las claves desconocidas o con un tipo incorrecto se ignoran con un aviso en la consola. Los nombres dentro de `nombresremotos`, `nombresasientos` y `nombresemisores` tienen que ir en minúsculas, porque se comparan con el nombre de la instancia pasado a minúsculas.
+
+```lua
+Parcheador.iniciar({
+	volumenmaximo = 4,
+	nombresremotos = { ac6_fe_sounds = true, mi_remoto_de_sonido = true },
+})
+```
+
+| Función | Qué hace |
+| ------- | -------- |
+| `Parcheador.iniciar(opciones?)` | Escanea y parchea. Devuelve `false` si ya había una instancia activa. |
+| `Parcheador.detener()` | Deja de buscar remotos nuevos. Los que ya se parchearon siguen protegidos. En la versión de copiar y pegar se llama solo si se borra el `Script`. |
+| `Parcheador.cantidadparcheados()` | Cantidad de remotos parcheados desde que arrancó el servidor. |
+| `Parcheador.VERSION` | Versión del paquete. |
 
 No hace falta reemplazar a mano el handler de cada vehículo si el remoto AC6 es reconocido. 
 Un fix comun fue brindado en el [Developer Forum](https://devforum.roblox.com/t/fix-the-a-chassis-module-sound-exploit/1857115) el cual consiste en lo siguiente: 
@@ -142,6 +182,12 @@ Los permisos de los audios son otro tema: el parcheador no puede darle al juego 
 - Vehículos clonados desde almacenamiento compartido.
 
 Igual, antes de publicarlo, hacé una prueba en Roblox Studio con los modelos exactos de tu juego. Cada versión modificada de A-Chassis puede venir armada distinto.
+
+## Seguridad y contribuciones
+
+- ¿Encontraste una forma de saltarte el parche? Reportala en privado siguiendo [SECURITY.md](SECURITY.md), nunca en un issue público.
+- ¿Lo probaste con tu variante de AC6? Abrí un [reporte de compatibilidad](https://github.com/santinomelo/ac6-autopatcher/issues/new?template=compatibility.yml), aunque haya funcionado.
+- Para contribuir con código, mirá [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Fuentes
 - [Roblox Developer Forum](https://devforum.roblox.com/t/fix-the-a-chassis-module-sound-exploit/1857115)

@@ -1,4 +1,24 @@
-local configuracion = {
+-- ARCHIVO GENERADO desde src/init.luau por scripts/build-standalone.sh.
+-- No lo edites a mano: cambiá src/init.luau y volvé a ejecutar el script.
+-- Instalacion: pegá este contenido en un Script dentro de ServerScriptService.
+
+--[[
+	AC6 AutoPatcher (Parcheador Automatico AC6)
+	https://github.com/santinomelo/ac6-autopatcher
+	Licencia MIT
+
+	Uso como modulo (Wally / Rojo):
+		local Parcheador = require(ruta.al.paquete)
+		Parcheador.iniciar()             -- configuracion predeterminada
+		Parcheador.iniciar({ volumenmaximo = 4 }) -- con cambios
+
+	Solo debe ejecutarse en el servidor y una sola vez por servidor.
+]]
+
+local Parcheador = {}
+Parcheador.VERSION = "1.1.0"
+
+local configuracionpredeterminada = {
 	nombresraices = {
 		"Workspace",
 		"ReplicatedStorage",
@@ -28,22 +48,28 @@ local configuracion = {
 	version = 2,
 }
 
-local jugadores = game:GetService("Players")
-local scriptsservidor = game:GetService("ServerScriptService")
-local identificador = string.format("%s:%0.6f", game.JobId, os.clock())
-
-if scriptsservidor:GetAttribute("ac6_parcheador_activo") then
-	warn("Parcheador AC6 ya tiene una instancia activa")
-	return
+local function copiartabla(tabla)
+	local copia = {}
+	for clave, valor in pairs(tabla) do
+		if type(valor) == "table" then
+			copia[clave] = copiartabla(valor)
+		else
+			copia[clave] = valor
+		end
+	end
+	return copia
 end
 
-scriptsservidor:SetAttribute("ac6_parcheador_activo", identificador)
+-- Se reemplaza en Parcheador.iniciar() con la configuracion final.
+local configuracion = copiartabla(configuracionpredeterminada)
 
-script.Destroying:Connect(function()
-	if scriptsservidor:GetAttribute("ac6_parcheador_activo") == identificador then
-		scriptsservidor:SetAttribute("ac6_parcheador_activo", nil)
-	end
-end)
+local jugadores = game:GetService("Players")
+local runservice = game:GetService("RunService")
+local scriptsservidor = game:GetService("ServerScriptService")
+local identificador = nil
+local activo = false
+local generacion = 0
+local conexiones = {}
 
 local raices = {}
 local conjuntoraices = setmetatable({}, {__mode = "k"})
@@ -56,14 +82,6 @@ local estados = setmetatable({}, {__mode = "k"})
 local estadossolicitudes = setmetatable({}, {__mode = "k"})
 local estadosadvertencias = setmetatable({}, {__mode = "k"})
 local cantidadparches = 0
-
-for _, nombreraiz in ipairs(configuracion.nombresraices) do
-	local correcto, raiz = pcall(game.GetService, game, nombreraiz)
-	if correcto and raiz then
-		table.insert(raices, raiz)
-		conjuntoraices[raiz] = true
-	end
-end
 
 local function normalizar(valor)
 	if type(valor) ~= "string" then
@@ -608,6 +626,8 @@ local function manejarevento(remoto, jugador, accion, nombre, ...)
 end
 
 local function conectarremoto(remoto)
+	-- Esta conexion no se guarda en `conexiones`: el remoto parcheado debe
+	-- seguir protegido aunque se llame a Parcheador.detener().
 	remoto.OnServerEvent:Connect(function(jugador, accion, nombre, ...)
 		local valores = table.pack(...)
 		local correcto, resultado = pcall(function()
@@ -650,35 +670,115 @@ local function parchearremoto(remoto)
 	actualizarestado(reemplazo, true)
 end
 
-for _, raiz in ipairs(raices) do
-	raiz.DescendantAdded:Connect(function(instancia)
-		if remotocoincide(instancia) then
-			ejecutarseguro("DescendantAdded", parchearremoto, instancia)
-		end
-	end)
-end
+--[[
+	Arranca el parcheador. `opciones` es opcional: cualquier clave de la
+	configuracion predeterminada puede reemplazarse (por ejemplo
+	`{ volumenmaximo = 4, nombresremotos = { ac6_fe_sounds = true } }`).
+	Devuelve true si arranco, false si ya habia una instancia activa.
+]]
+function Parcheador.iniciar(opciones)
+	if not runservice:IsServer() then
+		error("Parcheador AC6 solo puede ejecutarse en el servidor", 2)
+	end
+	if activo or scriptsservidor:GetAttribute("ac6_parcheador_activo") then
+		warn("Parcheador AC6 ya tiene una instancia activa")
+		return false
+	end
+	if opciones ~= nil and type(opciones) ~= "table" then
+		error("Parcheador.iniciar espera una tabla de opciones o nada", 2)
+	end
 
-for _, raiz in ipairs(raices) do
-	for _, instancia in ipairs(raiz:GetDescendants()) do
-		if remotocoincide(instancia) then
-			ejecutarseguro("escaneo inicial", parchearremoto, instancia)
+	configuracion = copiartabla(configuracionpredeterminada)
+	for clave, valor in pairs(opciones or {}) do
+		if configuracionpredeterminada[clave] == nil then
+			warn(string.format("Parcheador AC6 ignoro la opcion desconocida '%s'", tostring(clave)))
+		elseif type(valor) ~= type(configuracionpredeterminada[clave]) then
+			warn(string.format("Parcheador AC6 ignoro la opcion '%s': tipo invalido", tostring(clave)))
+		elseif type(valor) == "table" then
+			configuracion[clave] = copiartabla(valor)
+		else
+			configuracion[clave] = valor
 		end
 	end
-end
 
-if cantidadparches == 0 then
-	print("Parcheador AC6 no encontro vulnerabilidades en el escaneo inicial")
-end
+	activo = true
+	identificador = string.format("%s:%0.6f", game.JobId, os.clock())
+	scriptsservidor:SetAttribute("ac6_parcheador_activo", identificador)
+	generacion += 1
+	local migeneracion = generacion
+	local parchesprevios = cantidadparches
+	table.clear(raices)
 
-task.spawn(function()
-	while script.Parent do
-		task.wait(configuracion.intervaloreintento)
-		for remoto in pairs(esperando) do
-			if remoto.Parent then
-				ejecutarseguro("reintento de dependencias", actualizarestado, remoto, true)
-			else
-				esperando[remoto] = nil
+	for _, nombreraiz in ipairs(configuracion.nombresraices) do
+		local correcto, raiz = pcall(game.GetService, game, nombreraiz)
+		if correcto and raiz then
+			table.insert(raices, raiz)
+			conjuntoraices[raiz] = true
+		end
+	end
+
+	for _, raiz in ipairs(raices) do
+		table.insert(conexiones, raiz.DescendantAdded:Connect(function(instancia)
+			if remotocoincide(instancia) then
+				ejecutarseguro("DescendantAdded", parchearremoto, instancia)
+			end
+		end))
+	end
+
+	for _, raiz in ipairs(raices) do
+		for _, instancia in ipairs(raiz:GetDescendants()) do
+			if remotocoincide(instancia) then
+				ejecutarseguro("escaneo inicial", parchearremoto, instancia)
 			end
 		end
 	end
-end)
+
+	if cantidadparches == parchesprevios then
+		print("Parcheador AC6 no encontro vulnerabilidades en el escaneo inicial")
+	end
+
+	task.spawn(function()
+		while activo and generacion == migeneracion do
+			task.wait(configuracion.intervaloreintento)
+			if not activo or generacion ~= migeneracion then
+				break
+			end
+			for remoto in pairs(esperando) do
+				if remoto.Parent then
+					ejecutarseguro("reintento de dependencias", actualizarestado, remoto, true)
+				else
+					esperando[remoto] = nil
+				end
+			end
+		end
+	end)
+
+	return true
+end
+
+--[[
+	Deja de buscar remotos nuevos. Los remotos que ya fueron parcheados
+	siguen protegidos, pero sus atributos de estado solo se actualizan
+	cuando reciben una solicitud.
+]]
+function Parcheador.detener()
+	if not activo then
+		return
+	end
+	activo = false
+	for _, conexion in ipairs(conexiones) do
+		conexion:Disconnect()
+	end
+	table.clear(conexiones)
+	if scriptsservidor:GetAttribute("ac6_parcheador_activo") == identificador then
+		scriptsservidor:SetAttribute("ac6_parcheador_activo", nil)
+	end
+end
+
+-- Cantidad de remotos parcheados desde que se cargo el modulo.
+function Parcheador.cantidadparcheados()
+	return cantidadparches
+end
+
+Parcheador.iniciar()
+script.Destroying:Connect(Parcheador.detener)

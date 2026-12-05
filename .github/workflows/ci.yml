@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Luau compiler
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo luau-lang/luau --pattern 'luau-ubuntu.zip' --dir /tmp/luau
+          unzip -q /tmp/luau/luau-ubuntu.zip -d /tmp/luau
+          chmod +x /tmp/luau/luau-compile
+          echo "/tmp/luau" >> "$GITHUB_PATH"
+
+      - name: Check Luau syntax
+        run: |
+          for archivo in src/init.luau ParcheadorAutomaticoAC6.server.luau; do
+            echo "Compilando $archivo"
+            luau-compile --binary "$archivo" > /dev/null
+          done
+
+      - name: Check standalone script is up to date
+        run: ./scripts/build-standalone.sh --check
+
+      - name: Check wally.toml version matches module
+        run: |
+          wally=$(grep -m1 '^version' wally.toml | cut -d'"' -f2)
+          modulo=$(grep -m1 'Parcheador.VERSION' src/init.luau | cut -d'"' -f2)
+          echo "wally.toml=$wally src/init.luau=$modulo"
+          test "$wally" = "$modulo"
