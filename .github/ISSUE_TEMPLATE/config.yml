@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability / Vulnerabilidad de seguridad
+    url: https://github.com/santinomelo/ac6-autopatcher/security/advisories/new
+    about: Report bypasses privately, never in a public issue / Reportalas en privado, nunca en un issue público

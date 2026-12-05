@@ -1,0 +1,42 @@
+name: Compatibility report / Reporte de compatibilidad
+description: Tell us whether the patcher works with your A-Chassis variant / Contanos si funciona con tu variante de A-Chassis
+labels: ["compatibility"]
+body:
+  - type: input
+    id: variante
+    attributes:
+      label: AC6 variant / Variante de AC6
+      description: Version, author or model link / Versión, autor o enlace al modelo
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Patcher version / Versión del parcheador
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: estado
+    attributes:
+      label: Final ac6_estado_parche
+      options:
+        - seguro_listo
+        - seguro_degradado
+        - seguro_esperando
+        - Not patched / No se parcheó
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacion
+    attributes:
+      label: Installation / Instalación
+      options:
+        - Copy-paste Script
+        - Wally
+        - Other / Otra
+  - type: textarea
+    id: notas
+    attributes:
+      label: Notes, console output / Notas, salida de consola
+      render: text
